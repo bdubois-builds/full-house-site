@@ -22,7 +22,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           sparse-checkout: .github
-      - run: sudo safaridriver --enable
       - run: python3 .github/safari.py
         env:
           BASE: ${{ inputs.base }}

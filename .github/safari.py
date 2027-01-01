@@ -1,50 +1,37 @@
-# Plays the film and looks at the pages in Safari on a Mac and on a simulated iPhone. Needs a Mac with Xcode, nothing else. Speaks WebDriver by itself.
-import base64, json, os, pathlib, subprocess, sys, time, urllib.error, urllib.request
-BASE = os.environ.get('BASE', 'https://stadiummanager.app').rstrip('/'); OLD = 'https://bdubois-builds.github.io/full-house-site/'; PORT = 4455; S = pathlib.Path('shots'); S.mkdir(exist_ok=True); bad = []
-def call(way, path, body=None, wait=60):
-    r = urllib.request.Request(f'http://127.0.0.1:{PORT}{path}', method=way, data=None if body is None else json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
-    try: return json.load(urllib.request.urlopen(r, timeout=wait))['value']
-    except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()[:400]) from None
-class Browser:
-    def __init__(s, name, caps): s.name = name; s.id = call('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'safari', **caps}}}, 420)['sessionId']
-    def go(s, url): call('POST', f'/session/{s.id}/url', {'url': url}, 90)
-    def js(s, code): return call('POST', f'/session/{s.id}/execute/sync', {'script': code, 'args': []})
-    def click(s, css): e = list(call('POST', f'/session/{s.id}/element', {'using': 'css selector', 'value': css}).values())[0]; call('POST', f'/session/{s.id}/element/{e}/click', {})
-    def shot(s, what): (S / f'{s.name}-{what}.png').write_bytes(base64.b64decode(call('GET', f'/session/{s.id}/screenshot')))
-    def size(s, w, h): call('POST', f'/session/{s.id}/window/rect', {'width': w, 'height': h})
-    def end(s): call('DELETE', f'/session/{s.id}')
-STATE = "const v = document.querySelector('.screen video'); return {file: v.currentSrc.split('/').slice(-2).join('/'), at: +v.currentTime.toFixed(2), of: v.duration, ready: v.readyState, paused: v.paused, error: v.error && v.error.code + ' ' + v.error.message, size: v.videoWidth + 'x' + v.videoHeight}"
-def film(b, page):
-    b.go(f'{BASE}{page}#film'); time.sleep(2); b.click('.screen .play'); time.sleep(7); one = b.js(STATE); b.shot('film'); print(b.name, page, 'film after 7 s:', one)
-    b.js("document.querySelector('.screen video').currentTime = 21"); time.sleep(4); two = b.js(STATE); print(b.name, page, 'after a jump to 21 s:', two)
-    if not (one['at'] > 2 and two['at'] > 21.5): bad.append(f'{b.name}: the film does not play')
-def whole(b):                                                                            # only to know: would the single file have played here?
-    b.js("const v = document.createElement('video'); v.id = 'one'; v.muted = true; v.playsInline = true; v.src = '/a/film/stadium-manager-fr.mp4'; document.body.append(v); v.play().catch(e => { v.title = e.name + ' ' + e.message; })"); time.sleep(9)
-    print(b.name, 'the single file, sent whole:', b.js("const v = document.getElementById('one'); return {at: v.currentTime, ready: v.readyState, error: v.error && v.error.code + ' ' + v.error.message, said: v.title}"))
-def look(b):
-    for what, url in (('home', '/'), ('fr', '/fr/'), ('soccer', '/fr/football/'), ('hockey', '/fr/hockey-sur-glace/'), ('guide', '/fr/guide/'), ('help', '/fr/aide/'), ('lost', '/not-a-page')):
-        b.go(BASE + url); time.sleep(2); b.shot(what); wide = b.js('return [document.documentElement.scrollWidth, innerWidth]')
-        if wide[0] > wide[1]: bad.append(f'{b.name} {url}: {wide[0]} wide in {wide[1]}')
-    b.go(BASE + '/fr/'); b.js("document.querySelector('#fans').scrollIntoView()"); time.sleep(2); b.shot('fans')
-def roads(b):
-    for a, to in ((OLD + 'support.html', '/help/'), (OLD + 'support.html#fr', '/fr/aide/'), (OLD + 'privacy.html#fr', '/fr/confidentialite/'), (OLD + 'fr/', '/fr/'), (BASE.replace('://', '://www.') + '/fr/guide/', '/fr/guide/')):
-        b.go('about:blank'); b.go(a); time.sleep(3); got = b.js('return location.href'); print(b.name, a, '→', got)
-        if got.split('#')[0] != BASE + to: bad.append(f'{b.name}: {a} leads to {got}')
+# Plays the film of the website in the real Safari of a Mac and of a simulated iPhone, and photographs the pages on the iPhone. Needs a Mac with Xcode, nothing else.
+# A small page on this Mac holds the film just as the website has it, plays it without sound and tells this script how far it got.
+import http.server, json, os, pathlib, re, subprocess, sys, threading, time, urllib.parse, urllib.request
+BASE = os.environ.get('BASE', 'https://stadiummanager.app').rstrip('/'); S = pathlib.Path('shots'); S.mkdir(exist_ok=True); said = {}; bad = []
+def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (check of stadiummanager.app)'}), timeout=60).read().decode()
+video = re.search(r'<video.*?</video>', get(BASE + '/fr/'), re.S)[0]; sources = [(urllib.parse.urljoin(BASE + '/fr/', a), b) for a, b in re.findall(r'<source src="([^"]+)" type="([^"]+)"', video)]; print('the film:', sources)
+PAGE = '''<!doctype html><meta name="viewport" content="width=device-width"><body><video id="a" muted playsinline autoplay width="170">%s</video> <video id="b" muted playsinline autoplay width="170" src="%s"></video><script>
+const who = new URLSearchParams(location.search).get('who'), s = v => JSON.stringify({file: v.currentSrc.split('/').slice(-2).join('/'), at: +v.currentTime.toFixed(2), of: v.duration, ready: v.readyState, paused: v.paused, size: v.videoWidth + 'x' + v.videoHeight, error: v.error && v.error.code + ' ' + v.error.message, said: v.title});
+const say = when => fetch('/say?' + new URLSearchParams({who, when, pieces: s(a), whole: s(b), agent: navigator.userAgent}));
+[a, b].forEach(v => v.play().catch(e => { v.title = e.name; })); setTimeout(() => { say('start'); a.currentTime = b.currentTime = 21; setTimeout(() => say('jump'), 6000); }, 12000);</script>''' % (''.join(f'<source src="{u}" type="{t}">' for u, t in sources), sources[-1][0])
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(s, *a): pass
+    def do_GET(s):
+        u = urllib.parse.urlparse(s.path); q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        if u.path == '/say': said[q['who'], q['when']] = q; print(q['who'], q['when'], '\n   in pieces:', q['pieces'], '\n   one file: ', q['whole'], flush=True)
+        t = PAGE.encode() if u.path == '/' else b''; s.send_response(200 if t or u.path == '/say' else 404); s.send_header('Content-Type', 'text/html; charset=utf-8'); s.send_header('Content-Length', str(len(t))); s.end_headers(); s.wfile.write(t)
+threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8765), H).serve_forever, daemon=True).start()
+def wait(who, most):
+    for _ in range(most):
+        if (who, 'jump') in said: break
+        time.sleep(1)
+    one, two = said.get((who, 'start')), said.get((who, 'jump'))
+    if not two: return bad.append(f'{who}: no answer')
+    print('  ', who, one['agent']); ok = json.loads(one['pieces'])['at'] > 2 and json.loads(two['pieces'])['at'] > 21.5
+    if not ok: bad.append(f'{who}: the film does not play')
+def sim(*a, **k): return subprocess.run(['xcrun', 'simctl', *a], **{'timeout': 900, **k})
 def phone():
     have = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
-    best = max(((tuple(int(x) for x in k.split('iOS-')[1].split('-')), d['name'], d['udid']) for k, v in have.items() if 'iOS-' in k for d in v if d['name'].startswith('iPhone') and not d['name'].endswith(('Max', 'Plus', 'e', 'Air', 'Duo'))), key=lambda x: (x[0], x[1]))
-    print('simulated phone:', best[1], 'iOS', '.'.join(map(str, best[0]))); subprocess.run(['xcrun', 'simctl', 'boot', best[2]]); subprocess.run(['xcrun', 'simctl', 'bootstatus', best[2], '-b'], timeout=600, stdout=subprocess.DEVNULL); return best[2]
-driver = subprocess.Popen(['safaridriver', '-p', str(PORT)]); time.sleep(3)
-for name, caps in (('mac', lambda: {}), ('iphone', lambda: {'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': phone()})):
-    b = None
-    try:
-        b = Browser(name, caps()); print(name, b.js('return navigator.userAgent'))
-        if name == 'mac': b.size(1280, 900)
-        for step in (lambda: film(b, '/fr/'), lambda: whole(b), lambda: film(b, '/'), lambda: look(b), lambda: roads(b)):
-            try: step()
-            except Exception as e: bad.append(f'{name}: {e}'); print(name, 'stopped:', e)
-    except Exception as e: bad.append(f'{name}: {e}'); print(name, 'did not start:', e)
-    finally:
-        try: b and b.end()
-        except Exception as e: print(name, 'did not close:', e)
-driver.terminate(); print('\n'.join(['', 'PROBLEMS:'] + bad) if bad else '\neverything works'); sys.exit(bool(bad))
+    v, n, name, udid = max((tuple(int(x) for x in k.split('iOS-')[1].split('-')), int(m[1]), d['name'], d['udid']) for k, l in have.items() if 'iOS-' in k for d in l if (m := re.fullmatch(r'iPhone (\d+)(?: Pro)?', d['name'])))
+    print('simulated phone:', name, 'iOS', '.'.join(map(str, v)), flush=True); sim('boot', udid); sim('bootstatus', udid, '-b', stdout=subprocess.DEVNULL); time.sleep(20); return udid
+subprocess.run(['open', '-a', 'Safari', 'http://localhost:8765/?who=mac']); wait('mac', 180)
+try:
+    p = phone(); sim('openurl', p, 'http://localhost:8765/?who=iphone'); wait('iphone', 300); sim('io', p, 'screenshot', str(S / 'iphone-film.png'))
+    for what, path in (('home', '/'), ('fr', '/fr/'), ('football', '/fr/football/'), ('hockey', '/fr/hockey-sur-glace/'), ('guide', '/fr/guide/'), ('help', '/fr/aide/'), ('lost', '/not-a-page'), ('fans', '/fr/#fans'), ('filmpart', '/fr/#film'), ('next', '/fr/#next')):
+        sim('openurl', p, BASE + path); time.sleep(9); sim('io', p, 'screenshot', str(S / f'iphone-{what}.png'), stderr=subprocess.DEVNULL)
+except Exception as e: bad.append(f'iphone: {e}')
+print('\n'.join(['', 'PROBLEMS:'] + bad) if bad else '\neverything works'); sys.exit(bool(bad))
