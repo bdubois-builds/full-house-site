@@ -15,10 +15,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if u.path == '/say': said[q['who'], q['when']] = q; print(q['who'], q['when'], '\n   in pieces:', q['pieces'], '\n   one file: ', q['whole'], flush=True)
         t = PAGE.encode() if u.path == '/' else b''; s.send_response(200 if t or u.path == '/say' else 404); s.send_header('Content-Type', 'text/html; charset=utf-8'); s.send_header('Content-Length', str(len(t))); s.end_headers(); s.wfile.write(t)
 threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8765), H).serve_forever, daemon=True).start()
-def wait(who, most):
-    for _ in range(most):
+def wait(who, go, tries=4):
+    for _ in range(tries):                                                               # a phone that has just started often misses its first page
+        go(); end = time.time() + 75
+        while time.time() < end and (who, 'jump') not in said: time.sleep(1)
         if (who, 'jump') in said: break
-        time.sleep(1)
     one, two = said.get((who, 'start')), said.get((who, 'jump'))
     if not two: return bad.append(f'{who}: no answer')
     print('  ', who, one['agent']); ok = json.loads(one['pieces'])['at'] > 2 and json.loads(two['pieces'])['at'] > 21.5
@@ -28,9 +29,9 @@ def phone():
     have = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
     v, n, name, udid = max((tuple(int(x) for x in k.split('iOS-')[1].split('-')), int(m[1]), d['name'], d['udid']) for k, l in have.items() if 'iOS-' in k for d in l if (m := re.fullmatch(r'iPhone (\d+)(?: Pro)?', d['name'])))
     print('simulated phone:', name, 'iOS', '.'.join(map(str, v)), flush=True); sim('boot', udid); sim('bootstatus', udid, '-b', stdout=subprocess.DEVNULL); time.sleep(20); return udid
-subprocess.run(['open', '-a', 'Safari', 'http://localhost:8765/?who=mac']); wait('mac', 180)
+wait('mac', lambda: subprocess.run(['open', '-a', 'Safari', 'http://localhost:8765/?who=mac']))
 try:
-    p = phone(); sim('openurl', p, 'http://localhost:8765/?who=iphone'); wait('iphone', 300); sim('io', p, 'screenshot', str(S / 'iphone-film.png'))
+    p = phone(); wait('iphone', lambda: sim('openurl', p, 'http://localhost:8765/?who=iphone')); sim('io', p, 'screenshot', str(S / 'iphone-film.png'))
     for what, path in (('home', '/'), ('fr', '/fr/'), ('football', '/fr/football/'), ('hockey', '/fr/hockey-sur-glace/'), ('guide', '/fr/guide/'), ('help', '/fr/aide/'), ('lost', '/not-a-page'), ('fans', '/fr/#fans'), ('filmpart', '/fr/#film'), ('next', '/fr/#next')):
         sim('openurl', p, BASE + path); time.sleep(9); sim('io', p, 'screenshot', str(S / f'iphone-{what}.png'), stderr=subprocess.DEVNULL)
 except Exception as e: bad.append(f'iphone: {e}')
