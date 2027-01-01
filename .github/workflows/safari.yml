@@ -1,0 +1,30 @@
+# Opens the website in the real Safari of a Mac and of a simulated iPhone, plays the film and takes pictures.
+# Only by hand: Actions, "Essai dans Safari", Run workflow. Free, because this repository is public.
+name: Essai dans Safari
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Adresse à essayer"
+        default: "https://stadiummanager.app"
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github
+      - run: sudo safaridriver --enable
+      - run: python3 .github/safari.py
+        env:
+          BASE: ${{ inputs.base }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: pictures
+          path: shots
