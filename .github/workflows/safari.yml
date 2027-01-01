@@ -7,13 +7,16 @@ on:
       base:
         description: "Adresse à essayer"
         default: "https://stadiummanager.app"
+      mac:
+        description: "Le Mac : macos-15-intel, ou macos-latest (plus récent, souvent plus long à obtenir)"
+        default: "macos-15-intel"
 
 permissions:
   contents: read
 
 jobs:
   safari:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
