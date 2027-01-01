@@ -46,3 +46,7 @@ for (const s of $$('.screen')) { // one large button until the film runs
   const v = s.querySelector('video'), b = document.createElement('button'); b.type = 'button'; b.className = 'play'; b.setAttribute('aria-label', s.dataset.play); b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.2v17.6a1 1 0 0 0 1.5.86l15-8.8a1 1 0 0 0 0-1.72l-15-8.8A1 1 0 0 0 5 3.2z"/></svg>';
   near(v, () => { v.poster = v.dataset.poster; }); v.controls = false; s.append(b); b.addEventListener('click', () => { b.remove(); v.controls = true; v.play(); v.focus({ preventScroll: true }); });
 }
+
+// Safari on an iPhone paints the strips behind the clock and behind its buttons in the colour of the page itself: that is the colour of the part you are reading
+const skin = new IntersectionObserver(l => { for (const x of l) if (x.isIntersecting) document.body.style.backgroundColor = x.target.matches('.hero') ? '' : getComputedStyle(x.target).backgroundColor; }, { rootMargin: '-50% 0px -50% 0px' });
+$$('.hero,.band').forEach(b => skin.observe(b));

@@ -29,10 +29,13 @@ def phone():
     have = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
     v, n, name, udid = max((tuple(int(x) for x in k.split('iOS-')[1].split('-')), int(m[1]), d['name'], d['udid']) for k, l in have.items() if 'iOS-' in k for d in l if (m := re.fullmatch(r'iPhone (\d+)(?: Pro)?', d['name'])))
     print('simulated phone:', name, 'iOS', '.'.join(map(str, v)), flush=True); sim('boot', udid); sim('bootstatus', udid, '-b', stdout=subprocess.DEVNULL); time.sleep(20); return udid
-wait('mac', lambda: subprocess.run(['open', '-a', 'Safari', 'http://localhost:8765/?who=mac']))
+FILM = os.environ.get('WHAT', 'film') != 'pictures'
+if FILM: wait('mac', lambda: subprocess.run(['open', '-a', 'Safari', 'http://localhost:8765/?who=mac']))
 try:
-    p = phone(); wait('iphone', lambda: sim('openurl', p, 'http://localhost:8765/?who=iphone')); sim('io', p, 'screenshot', str(S / 'iphone-film.png'))
+    p = phone()
+    if FILM: wait('iphone', lambda: sim('openurl', p, 'http://localhost:8765/?who=iphone')); sim('io', p, 'screenshot', str(S / 'iphone-film.png'))
+    else: sim('openurl', p, BASE + '/fr/'); time.sleep(45)                               # the first page of a phone that has just started takes long
     for what, path in (('home', '/'), ('fr', '/fr/'), ('football', '/fr/football/'), ('hockey', '/fr/hockey-sur-glace/'), ('guide', '/fr/guide/'), ('help', '/fr/aide/'), ('lost', '/not-a-page'), ('fans', '/fr/#fans'), ('filmpart', '/fr/#film'), ('next', '/fr/#next')):
-        sim('openurl', p, BASE + path); time.sleep(9); sim('io', p, 'screenshot', str(S / f'iphone-{what}.png'), stderr=subprocess.DEVNULL)
+        sim('openurl', p, BASE + path); time.sleep(16); sim('io', p, 'screenshot', str(S / f'iphone-{what}.png'), stderr=subprocess.DEVNULL)
 except Exception as e: bad.append(f'iphone: {e}')
 print('\n'.join(['', 'PROBLEMS:'] + bad) if bad else '\neverything works'); sys.exit(bool(bad))
