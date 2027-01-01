@@ -1,8 +1,9 @@
 # Stadium Manager
 
-Les pages d'aide et de confidentialité du jeu Stadium Manager, pour iPhone et iPad.
+Le site du jeu Stadium Manager, en français et en anglais : https://stadiummanager.app
 
-- [Aide](https://bdubois-builds.github.io/full-house-site/support.html)
-- [Confidentialité](https://bdubois-builds.github.io/full-house-site/privacy.html)
+Chaque changement envoyé ici est mis en ligne par Cloudflare en une minute environ. Les pages sont fabriquées ailleurs : ce qui est changé ici à la main est remplacé à la mise à jour suivante.
 
-Les polices Sofia Sans et Sofia Sans Extra Condensed sont sous licence SIL Open Font License (`fonts/OFL.txt`).
+L'ancienne adresse, https://bdubois-builds.github.io/full-house-site/, est encore inscrite dans l'app et dans l'App Store. Elle doit continuer à répondre : ne pas désactiver GitHub Pages.
+
+Les polices Sofia Sans et Sofia Sans Extra Condensed sont sous licence SIL Open Font License (`a/font/OFL.txt`).

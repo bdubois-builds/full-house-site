@@ -1,0 +1,31 @@
+# Stadium Manager
+
+> Stadium Manager is a stadium builder for iPhone and iPad in which 100,000 simulated people decide one by one whether your stadium is worth a visit.
+
+You begin with two small stands and a patch of grass. You put the stadium together from 19 stands, 26 roofs and 11 facades, lay roads, tram tracks and subway tunnels, set the ticket price and open the gates. Every supporter has a budget, an appetite, patience and a memory of the last visit, so every ticket and every burger sold is a decision somebody made. A city grows around the ground, and the club climbs through four divisions. The game is free, has no ads or purchases, and works offline.
+
+- Price: free, no ads, no purchases
+- Devices: iPhone and iPad with iOS 17 or later
+- App Store: https://apps.apple.com/app/id6852532174
+- Made by: Baptiste Dubois, stadium_builds@icloud.com
+
+## Pages
+
+- [Stadium Manager: stadium builder game for iPhone and iPad](https://stadiummanager.app/)
+- [Stadium Manager guide: fill your stadium and earn more](https://stadiummanager.app/guide/)
+- [Stadium Manager press kit: facts, pictures and film](https://stadiummanager.app/press/)
+- [Help with Stadium Manager](https://stadiummanager.app/help/)
+- [Privacy | Stadium Manager](https://stadiummanager.app/privacy/)
+- [Soccer stadium game for iPhone: build, fill and run a ground](https://stadiummanager.app/soccer/)
+- [American football stadium builder game | Stadium Manager](https://stadiummanager.app/american-football/)
+- [Baseball stadium builder game | Stadium Manager](https://stadiummanager.app/baseball/)
+- [Ice hockey arena builder game | Stadium Manager](https://stadiummanager.app/ice-hockey/)
+- [Stadium Manager : jeu de construction de stade sur iPhone](https://stadiummanager.app/fr/)
+- [Guide de Stadium Manager : remplir son stade et gagner plus](https://stadiummanager.app/fr/guide/)
+- [Dossier de presse de Stadium Manager : faits, images et film](https://stadiummanager.app/fr/presse/)
+- [Aide de Stadium Manager](https://stadiummanager.app/fr/aide/)
+- [Confidentialité | Stadium Manager](https://stadiummanager.app/fr/confidentialite/)
+- [Jeu de stade de foot sur iPhone : construire, remplir, gérer](https://stadiummanager.app/fr/football/)
+- [Jeu de stade de football américain | Stadium Manager](https://stadiummanager.app/fr/football-americain/)
+- [Jeu de stade de baseball sur iPhone | Stadium Manager](https://stadiummanager.app/fr/baseball/)
+- [Jeu de patinoire de hockey sur iPhone | Stadium Manager](https://stadiummanager.app/fr/hockey-sur-glace/)
